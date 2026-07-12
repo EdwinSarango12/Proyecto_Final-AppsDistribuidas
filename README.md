@@ -157,4 +157,5 @@ Ver el **informe técnico** completo en [`docs/informe-tecnico.md`](docs/informe
 ---
 
 ## 👥 Equipo 
+- Video Youtube: [Manual Técnico](https://youtu.be/ez-1SG_j2_I)
 - Integrantes: _`<Edwin Sarango, Kevin Muñoz, José Vargas>`_
