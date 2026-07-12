@@ -156,6 +156,5 @@ Ver el **informe técnico** completo en [`docs/informe-tecnico.md`](docs/informe
 
 ---
 
-## 👥 Equipo / Repositorio
-- Repositorio GitHub: _`<añadir enlace del repositorio del equipo>`_
+## 👥 Equipo 
 - Integrantes: _`<Edwin Sarango, Kevin Muñoz, José Vargas>`_
