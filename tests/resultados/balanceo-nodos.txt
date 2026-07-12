@@ -1,0 +1,7 @@
+# Evidencia: reparto del balanceador NGINX (300 peticiones a /health)
+# Pesos configurados 3:2:1 (esperado ~50/33/17%)
+# Generado: Fri Jul 10 22:16:39 HPS 2026
+
+    157 nodo1
+     99 nodo2
+     44 nodo3

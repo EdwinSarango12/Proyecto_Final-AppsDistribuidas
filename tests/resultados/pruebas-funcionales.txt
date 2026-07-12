@@ -1,0 +1,9 @@
+# Evidencia: pruebas funcionales (códigos HTTP esperados)
+# Generado: Fri Jul 10 22:17:54 HPS 2026
+
+Login admin ............... HTTP 200 (esperado 200)
+Login credenciales malas .. HTTP 401 (esperado 401)
+Crear vehiculo (admin) .... HTTP 201 (esperado 201)
+Placa duplicada ........... HTTP 409 (esperado 409)
+Crear sin token ........... HTTP 401 (esperado 401)
+Listar catalogo (publico) . HTTP 200 (esperado 200)

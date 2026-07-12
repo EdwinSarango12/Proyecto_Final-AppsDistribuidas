@@ -1,0 +1,31 @@
+# Dependencias
+node_modules/
+app/backend/node_modules/
+app/frontend/node_modules/
+
+# Build del frontend
+app/frontend/dist/
+dist/
+
+# Variables de entorno reales (usar .env.example como plantilla)
+.env
+*.env
+!.env.example
+
+# Volúmenes / datos de MySQL (por si se montan en local)
+database/*/data/
+data/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Resultados de pruebas generados (mantener la carpeta, ignorar binarios pesados)
+tests/resultados/*.bin
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml

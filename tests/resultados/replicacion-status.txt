@@ -1,0 +1,11 @@
+# Evidencia: estado de replicación (SHOW REPLICA STATUS)
+# Generado: Fri Jul 10 22:16:32 HPS 2026
+
+                  Source_Host: db-master
+           Replica_IO_Running: Yes
+          Replica_SQL_Running: Yes
+        Seconds_Behind_Source: 0
+    Replica_SQL_Running_State: Replica has read all relay log; waiting for more updates
+           Retrieved_Gtid_Set: cac4f4e3-7cd5-11f1-ab72-465ed5da619b:1-396
+            Executed_Gtid_Set: cac4f4e3-7cd5-11f1-ab72-465ed5da619b:1-396,
+                Auto_Position: 1

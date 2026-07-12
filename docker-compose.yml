@@ -1,0 +1,200 @@
+# ============================================================================
+#  Sistema de Gestión de Vehículos — Orquestación completa
+#  Servicios: 3 nodos app + NGINX (LB) + MySQL master/slave + replica-setup +
+#             phpMyAdmin (admin de BD).
+#  Uso:  docker compose up --build
+# ============================================================================
+name: proyecto-final-ad
+
+# ---- Bloque reutilizable con la config común de los 3 nodos app ----
+x-app-common: &app-common
+  build:
+    context: ./app
+  restart: unless-stopped
+  environment: &app-env
+    APP_PORT: ${APP_PORT}
+    DB_MASTER_HOST: ${DB_MASTER_HOST}
+    DB_SLAVE_HOST: ${DB_SLAVE_HOST}
+    DB_PORT: ${DB_PORT}
+    DB_APP_USER: ${DB_APP_USER}
+    DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+    MYSQL_DATABASE: ${MYSQL_DATABASE}
+    JWT_SECRET: ${JWT_SECRET}
+    JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+  depends_on:
+    db-master:
+      condition: service_healthy
+    db-slave:
+      condition: service_healthy
+  networks:
+    - backend-net
+    - frontend-net
+  healthcheck:
+    test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+    interval: 15s
+    timeout: 5s
+    retries: 5
+    start_period: 40s
+
+services:
+  # ==========================================================================
+  #  BASE DE DATOS — MASTER (escrituras)
+  # ==========================================================================
+  db-master:
+    build:
+      context: ./database/master
+    container_name: db-master
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_HOST: '%'            # permite root remoto (setup replicación + phpMyAdmin)
+      DB_APP_USER: ${DB_APP_USER}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      REPL_USER: ${REPL_USER}
+      REPL_PASSWORD: ${REPL_PASSWORD}
+    volumes:
+      - master-data:/var/lib/mysql
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ==========================================================================
+  #  BASE DE DATOS — SLAVE / RÉPLICA (solo lectura)
+  # ==========================================================================
+  db-slave:
+    build:
+      context: ./database/slave
+    container_name: db-slave
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_HOST: '%'
+    volumes:
+      - slave-data:/var/lib/mysql
+    depends_on:
+      db-master:
+        condition: service_healthy
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ==========================================================================
+  #  CONFIGURADOR DE REPLICACIÓN (contenedor de un solo uso)
+  #  Ejecuta CHANGE REPLICATION SOURCE + START REPLICA y termina.
+  # ==========================================================================
+  db-replica-setup:
+    image: mysql:8.0
+    container_name: db-replica-setup
+    depends_on:
+      db-master:
+        condition: service_healthy
+      db-slave:
+        condition: service_healthy
+    environment:
+      DB_MASTER_HOST: ${DB_MASTER_HOST}
+      DB_SLAVE_HOST: ${DB_SLAVE_HOST}
+      DB_PORT: ${DB_PORT}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      REPL_USER: ${REPL_USER}
+      REPL_PASSWORD: ${REPL_PASSWORD}
+    volumes:
+      - ./scripts:/scripts:ro
+    command: ["bash", "/scripts/setup-replication.sh"]
+    restart: "no"
+    networks:
+      - backend-net
+
+  # ==========================================================================
+  #  NODOS DE APLICACIÓN (misma imagen, 3 réplicas con NODE_ID distinto)
+  # ==========================================================================
+  app1:
+    <<: *app-common
+    container_name: app1
+    environment:
+      <<: *app-env
+      NODE_ID: nodo1
+
+  app2:
+    <<: *app-common
+    container_name: app2
+    environment:
+      <<: *app-env
+      NODE_ID: nodo2
+
+  app3:
+    <<: *app-common
+    container_name: app3
+    environment:
+      <<: *app-env
+      NODE_ID: nodo3
+
+  # ==========================================================================
+  #  BALANCEADOR DE CARGA (NGINX) — único punto de entrada público
+  # ==========================================================================
+  nginx:
+    build:
+      context: ./nginx
+    container_name: nginx-lb
+    restart: unless-stopped
+    ports:
+      - "${NGINX_PORT}:80"
+    depends_on:
+      app1:
+        condition: service_healthy
+      app2:
+        condition: service_healthy
+      app3:
+        condition: service_healthy
+    networks:
+      - frontend-net
+    healthcheck:
+      # 127.0.0.1 (no 'localhost'): busybox resuelve localhost a ::1 e NGINX
+      # sólo escucha en IPv4, lo que provocaría un falso "unhealthy".
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/lb-health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================================================
+  #  INTERFAZ WEB DE ADMINISTRACIÓN DE BD (phpMyAdmin -> master)
+  # ==========================================================================
+  db-admin:
+    image: phpmyadmin:5.2
+    container_name: phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: ${DB_MASTER_HOST}   # servidor principal: master
+      PMA_PORT: ${DB_PORT}
+      PMA_ARBITRARY: 1              # permite conectarse también al slave manualmente
+      UPLOAD_LIMIT: 64M
+    ports:
+      - "${PHPMYADMIN_PORT}:80"
+    depends_on:
+      db-master:
+        condition: service_healthy
+    networks:
+      - backend-net
+      - frontend-net
+
+# ---- Redes explícitas ----
+networks:
+  backend-net:      # app <-> base de datos (aislada del exterior)
+    driver: bridge
+  frontend-net:     # nginx <-> app (capa de presentación)
+    driver: bridge
+
+# ---- Volúmenes persistentes ----
+volumes:
+  master-data:
+  slave-data:
