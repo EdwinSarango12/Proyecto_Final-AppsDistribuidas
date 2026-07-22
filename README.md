@@ -1,4 +1,4 @@
-# 🚗 AutoDistribuido — Sistema de Gestión de Vehículos (Distribuido + Dockerizado)
+#  AutoDistribuido — Sistema de Gestión de Vehículos (Distribuido + Dockerizado)
 
 Proyecto final de la asignatura **Aplicaciones Distribuidas**. Es una plataforma web
 completa de catálogo/venta de vehículos, desplegada como un sistema distribuido con:
@@ -13,7 +13,7 @@ completa de catálogo/venta de vehículos, desplegada como un sistema distribuid
 
 ---
 
-## 🧱 Arquitectura
+##  Arquitectura
 
 ```
                           ┌───────────────────────────────┐
@@ -44,7 +44,7 @@ completa de catálogo/venta de vehículos, desplegada como un sistema distribuid
 
 ---
 
-## 🚀 Puesta en marcha
+##  Puesta en marcha
 
 ### Requisitos
 - Docker Desktop / Docker Engine + Docker Compose v2.
@@ -73,7 +73,7 @@ Espera a que todos los servicios estén *healthy* (~1–2 min la primera vez).
 
 ---
 
-## 🗂️ Estructura del proyecto
+##  Estructura del proyecto
 
 ```
 .
@@ -94,7 +94,7 @@ Espera a que todos los servicios estén *healthy* (~1–2 min la primera vez).
 
 ---
 
-## ✅ Verificación manual
+##  Verificación manual
 
 ### (a) Balanceo por pesos funciona
 ```bash
@@ -132,7 +132,7 @@ docker compose exec db-slave mysql -uroot -prootpass_2025 -e \
 
 ---
 
-## 🔬 Pruebas de carga (k6, sin instalar nada en el host)
+##  Pruebas de carga (k6, sin instalar nada en el host)
 ```bash
 # Windows (PowerShell):
 docker run --rm -i --network host -v "${PWD}\tests:/t" grafana/k6 run /t/load-test.js
@@ -143,7 +143,7 @@ El resumen (reparto por nodo, p95, throughput, errores) se guarda en `tests/resu
 
 ---
 
-## 🛠️ Comandos útiles
+##  Comandos útiles
 ```bash
 docker compose ps                 # estado de los servicios
 docker compose logs -f app1       # logs de un nodo
@@ -156,6 +156,6 @@ Ver el **informe técnico** completo en [`docs/informe-tecnico.md`](docs/informe
 
 ---
 
-## 👥 Equipo 
+##  Equipo 
 - Video Youtube: [Manual Técnico](https://youtu.be/ez-1SG_j2_I)
 - Integrantes: _`<Edwin Sarango, Kevin Muñoz, José Vargas>`_
